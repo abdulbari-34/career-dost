@@ -1,0 +1,170 @@
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+
+// Pages that read the database must render on request, not at build
+// time — Hostinger builds the app before the database exists, so
+// build-time prerendering must never touch Prisma.
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const featuredDegrees = await prisma.degree.findMany({
+    where: { status: "active", isFeatured: true },
+    orderBy: { name: "asc" },
+  });
+
+  const [undergraduate, postgraduate] = await Promise.all([
+    prisma.degree.count({
+      where: { status: "active", level: "undergraduate" },
+    }),
+    prisma.degree.count({
+      where: { status: "active", level: "postgraduate" },
+    }),
+  ]);
+
+  const pillars = [
+    {
+      href: "/counselling",
+      title: "1. Career Counselling",
+      body: "Matric / Inter ke baad konsi degree? Interest, jobs, salary aur scholarships ke saath guide karte hain.",
+    },
+    {
+      href: "/degrees",
+      title: "2. Degree Guidance",
+      body: "Degree select karne ke baad semester-wise poori guidance — har semester, har subject.",
+    },
+    {
+      href: "/coding-help",
+      title: "3. Coding Help (Roman Urdu)",
+      body: "Error aaye to paste karo — Roman Urdu mein samjhaye, YouTube keywords aur links ke saath.",
+    },
+    {
+      href: "/communities",
+      title: "4. Communities",
+      body: "Apni field ke like-minded students se milen — BS CS, Agriculture aur general counselling community.",
+    },
+    {
+      href: "/fyp",
+      title: "5. FYP Showcase",
+      body: "Final-year projects jo departments mein qaid rehte thay — ab live, taake doosre students inspire hon.",
+    },
+  ];
+
+  return (
+    <>
+      {/* Hero */}
+      <section className="bg-emerald-700 text-white">
+        <div className="max-w-6xl mx-auto px-4 py-14">
+          <h1 className="text-4xl font-bold leading-tight">
+            Matric / Inter ke baad kya karna hai?
+            <br />
+            Career Dost batayega.
+          </h1>
+          <p className="mt-4 text-lg text-emerald-100 max-w-2xl">
+            Pakistan ke students ke liye career counselling, semester-wise
+            degree guidance, Roman-Urdu coding help, communities aur
+            final-year project showcase — aik hi jagah.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href="/counselling"
+              className="bg-white text-emerald-700 px-5 py-2.5 rounded font-semibold"
+            >
+              Start counselling quiz →
+            </Link>
+            <Link
+              href="/degrees"
+              className="border border-white px-5 py-2.5 rounded font-semibold"
+            >
+              Explore degrees
+            </Link>
+          </div>
+          <p className="mt-6 text-sm text-emerald-200">
+            {undergraduate} undergraduate · {postgraduate} postgraduate
+            programmes (MNSUAM Prospectus 2025-26)
+          </p>
+        </div>
+      </section>
+
+      {/* Degree search */}
+      <section className="max-w-6xl mx-auto px-4 py-8">
+        <form method="GET" action="/degrees" className="flex gap-2">
+          <input
+            type="text"
+            name="q"
+            placeholder="Degree dhoondhen — jaise 'Computer Science' ya 'Agronomy'..."
+            className="flex-1 border border-slate-300 rounded px-4 py-2.5"
+          />
+          <button
+            type="submit"
+            className="bg-emerald-700 text-white px-5 rounded font-semibold"
+          >
+            Search
+          </button>
+        </form>
+      </section>
+
+      {/* 5 pillars */}
+      <section className="max-w-6xl mx-auto px-4 pb-4">
+        <h2 className="text-2xl font-bold mb-4">
+          Career Dost kya karta hai? (5 pillars)
+        </h2>
+        <div className="grid md:grid-cols-3 gap-4">
+          {pillars.map((pillar) => (
+            <Link
+              key={pillar.title}
+              href={pillar.href}
+              className="bg-white border rounded p-5 hover:shadow"
+            >
+              <h3 className="font-bold text-lg">{pillar.title}</h3>
+              <p className="text-sm mt-1">{pillar.body}</p>
+            </Link>
+          ))}
+          <div className="bg-emerald-50 border border-emerald-200 rounded p-5">
+            <h3 className="font-bold text-lg">Shuru kaise karen?</h3>
+            <p className="text-sm mt-1">
+              Free account banayen, apni degree aur semester select karen —
+              Career Dost apke hisaab se guide karega.
+            </p>
+            <Link
+              href="/register"
+              className="text-emerald-700 font-semibold text-sm underline"
+            >
+              Create free account →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Featured degrees */}
+      {featuredDegrees.length > 0 && (
+        <section className="max-w-6xl mx-auto px-4 py-8">
+          <h2 className="text-2xl font-bold mb-4">Featured degrees</h2>
+          <div className="grid md:grid-cols-2 gap-4">
+            {featuredDegrees.map((degree) => (
+              <Link
+                key={degree.id}
+                href={`/degrees/${degree.slug}`}
+                className="bg-white border rounded p-5 hover:shadow"
+              >
+                <h3 className="font-bold">
+                  {degree.name}
+                  {degree.major ? ` — ${degree.major}` : ""}
+                </h3>
+                <p className="text-sm text-slate-500">
+                  {degree.faculty} ·{" "}
+                  {degree.level.charAt(0).toUpperCase() +
+                    degree.level.slice(1)}
+                </p>
+                {degree.durationText && (
+                  <p className="text-sm mt-1">
+                    Duration: {degree.durationText}
+                  </p>
+                )}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

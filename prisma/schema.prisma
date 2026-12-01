@@ -1,0 +1,175 @@
+// Career Dost — Prisma schema (MySQL).
+//
+// Ported from the Laravel models/migrations in ~/workspace/career-dost/.
+// One row per degree programme, as listed in the MNSUAM Prospectuses
+// 2025-26 (see prisma/seed.ts).
+//
+// RULES (same as the Laravel build):
+// - Salary / jobs / scholarship columns stay NULL until verified —
+//   the UI renders "TBD — verify before publish" for nulls.
+// - Undergraduate course rows do NOT exist yet (UG tables in the
+//   prospectus are embedded images, not text). Never invent them.
+// - `semester` is null for PG flat lists (the prospectus gives no
+//   semester split there).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               Int            @id @default(autoincrement())
+  name             String
+  email            String         @unique
+  emailVerified    DateTime?
+  password         String // bcrypt hash (bcryptjs)
+  role             String         @default("student") // student | admin
+  educationLevel   String? // matric | inter | undergraduate | postgraduate
+  university       String? // e.g. MNSUAM
+  fieldOfStudy     String? // e.g. BS Computer Science
+  currentSemester  Int? // 1-8
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  errorHistories   ErrorHistory[]
+  communityPosts   CommunityPost[]
+  fyps             Fyp[]
+
+  @@map("users")
+}
+
+model Degree {
+  id                 Int               @id @default(autoincrement())
+  name               String // e.g. "BS Computer Science"
+  slug               String            @unique
+  level              String // undergraduate | postgraduate
+  faculty            String? // e.g. "Institute of Computing"
+  department         String?
+  major              String? // e.g. "Agronomy" (B.Sc. (Hons.) Agriculture majors)
+  durationText       String? // e.g. "8 semesters" / "4–8 semesters" (as printed; null = not stated)
+  totalCreditHours   Int?
+  eligibility        String?           @db.Text
+  overview           String?           @db.Text // written by the content team
+  fieldTags          Json? // interest tags for the counselling quiz
+  salaryNote         String?           @db.Text // verified only, else null
+  jobsNote           String?           @db.Text // verified only, else null
+  scholarshipsNote   String?           @db.Text // verified only, else null
+  source             String            @default("MNSUAM Prospectus 2025-26")
+  notes              String?           @db.Text // source ambiguities
+  isFeatured         Boolean           @default(false)
+  status             String            @default("active") // active | draft
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  subjects           Subject[]
+  guidanceContents   GuidanceContent[]
+
+  @@index([level, status])
+  @@index([faculty])
+  @@map("degrees")
+}
+
+model Subject {
+  id           Int               @id @default(autoincrement())
+  degreeId     Int
+  degree       Degree            @relation(fields: [degreeId], references: [id], onDelete: Cascade)
+  semester     Int? // 1-8, or null when the source gives no semester split
+  code         String // e.g. "CS-701"
+  title        String // e.g. "Advanced Analysis of Algorithms"
+  creditHours  Int?
+  isElective   Boolean           @default(false)
+  notes        String? // e.g. "Core for MS CS" / "3(3-0) as printed"
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  guidanceContents GuidanceContent[]
+
+  @@unique([degreeId, code])
+  @@index([degreeId, semester])
+  @@map("subjects")
+}
+
+model GuidanceContent {
+  id         Int       @id @default(autoincrement())
+  degreeId   Int
+  degree     Degree    @relation(fields: [degreeId], references: [id], onDelete: Cascade)
+  semester   Int // 1-8
+  subjectId  Int?
+  subject    Subject?  @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  title      String
+  body       String    @db.LongText // Markdown body
+  status     String    @default("draft") // draft | published
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([degreeId, semester, status])
+  @@map("guidance_contents")
+}
+
+model ErrorHistory {
+  id                    Int       @id @default(autoincrement())
+  userId                Int
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  errorText             String    @db.LongText // the pasted error message
+  codeSnippet           String?   @db.LongText
+  language              String? // e.g. "C++", "Python"
+  explanationRomanUrdu  String?   @db.LongText // AI-generated explanation (Roman Urdu)
+  youtubeKeywords       Json? // array of search keywords
+  youtubeLinks          Json? // array of video URLs (from YouTube API)
+  status                String    @default("pending_ai") // pending_ai | explained
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@map("error_histories")
+}
+
+model Community {
+  id          Int             @id @default(autoincrement())
+  name        String // e.g. "BS Computer Science"
+  slug        String          @unique
+  field       String // e.g. "Computer Science" / "General"
+  description String?         @db.Text
+  isGeneral   Boolean         @default(false) // true only for the general counselling community
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  posts       CommunityPost[]
+
+  @@map("communities")
+}
+
+model CommunityPost {
+  id          Int       @id @default(autoincrement())
+  communityId Int
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body        String    @db.Text
+  status      String    @default("visible") // visible | hidden (moderation)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([communityId, createdAt])
+  @@map("community_posts")
+}
+
+model Fyp {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university  String // e.g. "MNSUAM"
+  department  String // e.g. "Institute of Computing"
+  title       String
+  description String    @db.Text
+  demoUrl     String?
+  repoUrl     String?
+  year        Int? // completion year
+  status      String    @default("pending") // pending | approved | rejected
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([university])
+  @@map("fyps")
+}
