@@ -143,7 +143,7 @@ export default async function DegreeDetailPage({
           {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
             <Link
               key={s}
-              href={`/guide/${degree.slug}/semester-${s}`}
+              href={`/guide/${degree.slug}/${s}`}
               className={`border rounded px-4 py-2 bg-white hover:bg-emerald-50 ${
                 guideSemesters.includes(s)
                   ? "border-emerald-600 font-semibold"
