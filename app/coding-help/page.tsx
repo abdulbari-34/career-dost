@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { ERROR_KB, youtubeSearchLinks } from "@/lib/error-kb";
 import CodingForm from "./CodingForm";
 
 // Pages that read the database must render on request, not at build
@@ -91,6 +92,60 @@ export default async function CodingHelpPage() {
           )}
         </div>
       )}
+
+      {/* v2 — curated common-errors guide (instant answers, no AI needed) */}
+      <div className="mt-10">
+        <h2 className="text-xl font-bold">Aam errors ki guide</h2>
+        <p className="text-sm text-slate-500 mt-1">
+          Beginner ki sab se aam ghaltiyan — Roman Urdu mein wazahat, sahi
+          code aur desi misaal ke saath. Kisi error par click karen.
+        </p>
+        <div className="space-y-3 mt-4">
+          {ERROR_KB.map((entry) => (
+            <details
+              key={entry.id}
+              className="bg-white border rounded p-4"
+            >
+              <summary className="font-semibold cursor-pointer">
+                {entry.title}{" "}
+                <span className="text-xs font-normal text-slate-500">
+                  ({entry.language})
+                </span>
+              </summary>
+              <p className="text-sm mt-3 whitespace-pre-line">
+                {entry.explanation}
+              </p>
+              <h4 className="font-semibold text-sm mt-3">Sahi code:</h4>
+              <pre className="text-sm bg-slate-100 rounded p-3 mt-1 overflow-x-auto">
+                {entry.correctCode}
+              </pre>
+              <h4 className="font-semibold text-sm mt-3">Desi misaal:</h4>
+              <p className="text-sm mt-1">{entry.desiExample}</p>
+              <h4 className="font-semibold text-sm mt-3">
+                YouTube par seekhen:
+              </h4>
+              <ul className="list-disc list-inside text-sm mt-1">
+                {youtubeSearchLinks(entry.youtubeKeywords).map((link, i) => (
+                  <li key={link}>
+                    <a
+                      className="text-emerald-700 underline"
+                      target="_blank"
+                      rel="noopener"
+                      href={link}
+                    >
+                      {entry.youtubeKeywords[i]}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </div>
+        <p className="text-xs text-slate-400 mt-3">
+          Is list mein jo error nahi hai, use upar wale form mein paste
+          karen — wo save ho jayega aur AI wazahat Phase 2 mein aayegi.
+        </p>
+      </div>
     </div>
   );
 }

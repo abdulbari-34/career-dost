@@ -23,6 +23,7 @@
  */
 
 import { PrismaClient } from "@prisma/client";
+import { HEC_UNIVERSITIES } from "./hec-universities-data";
 
 const prisma = new PrismaClient();
 
@@ -325,9 +326,28 @@ const csCourses: Array<[string, string, number, string]> = [
   ["CS-720", "Seminar", 1, "1(1-0) as printed."],
 ];
 
+// v2 — Universities: all 286 HEC-recognised universities, from the
+// generated data file (prisma/hec-universities-data.ts, source:
+// HEC official recognised list, retrieved 2026-12-01). MNSUAM is the
+// only entry enriched with extra verified facts (website, est. 2012).
+const universities = HEC_UNIVERSITIES.map((u) => ({
+  name: u.name,
+  slug: u.slug,
+  shortName: u.shortName,
+  province: u.province,
+  type: u.type,
+  city: u.city,
+  website: u.website,
+  establishedYear: u.establishedYear,
+  description: u.description,
+  status: "active",
+}));
+
 // ---------------------------------------------------------------
 // Communities — starter communities (Phase 1).
-// More field communities are added in Phase 2 (one per degree field).
+// v2: one community per department (the user asked for a community
+// for every department). Departments are the MNSUAM departments from
+// the prospectus (spelling normalised: "and" instead of "&").
 // ---------------------------------------------------------------
 const communities = [
   {
@@ -353,6 +373,200 @@ const communities = [
     description:
       "Agriculture students ki community — B.Sc. (Hons.) Agriculture ke tamam majors: Agronomy, Horticulture, Soil Science aur baaki.",
     isGeneral: false,
+  },
+  // --- v2: one community per department ---
+  {
+    name: "Institute of Computing",
+    slug: slugify("Institute of Computing"),
+    field: "Computer Science",
+    description:
+      "Institute of Computing ki community — BS CS, BS IT aur BS Data Science ke students: programming, semester help aur projects.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Agronomy",
+    slug: slugify("Department of Agronomy"),
+    field: "Agriculture",
+    description:
+      "Agronomy department ki community — faslein, crop management aur field experience par baat cheet.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Horticulture",
+    slug: slugify("Department of Horticulture"),
+    field: "Agriculture",
+    description:
+      "Horticulture department ki community — phal, sabziyan, phool aur baghbani (gardening) par discussion.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Soil and Environmental Sciences",
+    slug: slugify("Department of Soil and Environmental Sciences"),
+    field: "Agriculture & Environment",
+    description:
+      "Soil aur Environmental Sciences ki community — mitti, climate aur environment par baat cheet.",
+    isGeneral: false,
+  },
+  {
+    name: "Institute of Plant Breeding and Biotechnology",
+    slug: slugify("Institute of Plant Breeding and Biotechnology"),
+    field: "Agriculture",
+    description:
+      "Plant Breeding aur Biotechnology ki community — beej, genetics aur research par discussion.",
+    isGeneral: false,
+  },
+  {
+    name: "Institute of Plant Protection",
+    slug: slugify("Institute of Plant Protection"),
+    field: "Agriculture",
+    description:
+      "Plant Protection ki community — Entomology aur Plant Pathology: keeron aur podon ki beemariyon par baat cheet.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Food Science and Technology",
+    slug: slugify("Department of Food Science and Technology"),
+    field: "Food Science",
+    description:
+      "Food Science and Technology ki community — khana, food processing aur food safety par discussion.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Human Nutrition and Dietetics",
+    slug: slugify("Department of Human Nutrition and Dietetics"),
+    field: "Nutrition & Health",
+    description:
+      "Human Nutrition aur Dietetics ki community — sehat, ghiza aur diet par baat cheet.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Home Sciences",
+    slug: slugify("Department of Home Sciences"),
+    field: "Home Sciences",
+    description:
+      "Home Sciences ki community — textile, interior design, human development aur family studies par discussion.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Agricultural and Resource Economics",
+    slug: slugify("Department of Agricultural and Resource Economics"),
+    field: "Economics",
+    description:
+      "Agricultural and Resource Economics ki community — zaraat ki maeeshat (economics), farm management aur policy par baat cheet.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Agribusiness and Entrepreneurship Development",
+    slug: slugify("Department of Agribusiness and Entrepreneurship Development"),
+    field: "Business",
+    description:
+      "Agribusiness aur Entrepreneurship ki community — BBA, business ideas aur startups par discussion.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Agricultural Engineering",
+    slug: slugify("Department of Agricultural Engineering"),
+    field: "Engineering",
+    description:
+      "Agricultural Engineering ki community — machines, irrigation aur agro-industrial technology par baat cheet.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Poultry Science",
+    slug: slugify("Department of Poultry Science"),
+    field: "Animal Sciences",
+    description:
+      "Poultry Science ki community — murghi palna (poultry farming) aur poultry industry par discussion.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Animal and Dairy Sciences",
+    slug: slugify("Department of Animal and Dairy Sciences"),
+    field: "Animal Sciences",
+    description:
+      "Animal aur Dairy Sciences ki community — maweshi, doodh (dairy) aur animal farming par baat cheet.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Zoology, Wildlife and Fisheries",
+    slug: slugify("Department of Zoology, Wildlife and Fisheries"),
+    field: "Zoology",
+    description:
+      "Zoology, Wildlife aur Fisheries ki community — janwar, wildlife aur machli palna (fisheries) par discussion.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Pathobiology and Biomedical Sciences",
+    slug: slugify("Department of Pathobiology and Biomedical Sciences"),
+    field: "Health Sciences",
+    description:
+      "Pathobiology aur Biomedical Sciences ki community — MLT, Public Health aur Microbiology ke students ke liye.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Biochemistry and Biotechnology",
+    slug: slugify("Department of Biochemistry and Biotechnology"),
+    field: "Biotechnology",
+    description:
+      "Biochemistry aur Biotechnology ki community — lab science, biotech aur research par baat cheet.",
+    isGeneral: false,
+  },
+  {
+    name: "Department of Outreach and Continuing Education",
+    slug: slugify("Department of Outreach and Continuing Education"),
+    field: "Education",
+    description:
+      "Outreach aur Continuing Education ki community — agricultural extension aur community education par discussion.",
+    isGeneral: false,
+  },
+];
+
+// ---------------------------------------------------------------
+// Sample FYPs (v2 — the user explicitly asked for 4–5 dummy/sample
+// projects). These are CLEARLY marked as samples in the UI; they
+// exist so the showcase is not empty on day one. Attached to a
+// "Career Dost Team" sample account (sample@careerdost.pk).
+// ---------------------------------------------------------------
+const sampleFyps = [
+  {
+    university: "MNSUAM",
+    department: "Institute of Computing",
+    title: "Smart Irrigation System (IoT)",
+    description:
+      "Sample project: mitti ki nami (soil moisture) ko sensor se naap kar khud-bakhud pani dene wala system — kisan ka pani bachta hai aur fasal behtar hoti hai. Arduino + soil moisture sensor + mobile app. (Sample project — asli student project nahi hai.)",
+    year: 2025,
+  },
+  {
+    university: "MNSUAM",
+    department: "Institute of Computing",
+    title: "Crop Disease Detection with Image Processing",
+    description:
+      "Sample project: poday ke patte ki photo se beemari pehchanne wali app — kisan photo khenche, app bataye ke konsi beemari hai aur ilaj kya hai. Python + image classification. (Sample project — asli student project nahi hai.)",
+    year: 2025,
+  },
+  {
+    university: "MNSUAM",
+    department: "Institute of Computing",
+    title: "Student Attendance via Face Recognition",
+    description:
+      "Sample project: class mein haazri (attendance) chehre se lagane wala system — teacher ko register bharne ki zaroorat nahi. Python + OpenCV. (Sample project — asli student project nahi hai.)",
+    year: 2024,
+  },
+  {
+    university: "MNSUAM",
+    department: "Department of Food Science and Technology",
+    title: "Low-Cost Food Preservation Tracker",
+    description:
+      "Sample project: ghar ya chhote business ke liye khane ki cheezon ki expiry track karne wali app — zaya hone se pehle alert de. (Sample project — asli student project nahi hai.)",
+    year: 2024,
+  },
+  {
+    university: "MNSUAM",
+    department: "Department of Agronomy",
+    title: "Fertilizer Recommendation Tool for Farmers",
+    description:
+      "Sample project: mitti ki report aur fasal dekh kar konsi khaad (fertilizer) kitni deni hai, ye batane wala simple tool — kisan ki cost kam, paidawar zyada. (Sample project — asli student project nahi hai.)",
+    year: 2025,
   },
 ];
 
@@ -389,6 +603,19 @@ BS Computer Science ka pehla semester bunyaad hai. Is semester mein aap seekhte 
 > Agla qadam: Semester 1 ke baad Semester 2 mein aap OOP (Object-Oriented Programming) seekhenge — PF mazboot ho to OOP asaan lagti hai.`;
 
 async function main() {
+  // 0. Universities (v2) — MNSUAM first; degrees link to it below.
+  let universityCount = 0;
+  let mnsuamId: number | null = null;
+  for (const uni of universities) {
+    const saved = await prisma.university.upsert({
+      where: { slug: uni.slug },
+      update: { ...uni },
+      create: { ...uni },
+    });
+    if (uni.shortName === "MNSUAM") mnsuamId = saved.id;
+    universityCount++;
+  }
+
   // 1. Degrees (order matters: subjects and guidance reference them).
   let degreeCount = 0;
   for (const row of allDegrees) {
@@ -398,6 +625,14 @@ async function main() {
       create: { ...row },
     });
     degreeCount++;
+  }
+
+  // v2: every MNSUAM prospectus degree belongs to MNSUAM.
+  if (mnsuamId) {
+    await prisma.degree.updateMany({
+      where: { universityId: null },
+      data: { universityId: mnsuamId },
+    });
   }
 
   // 2. Subjects — the shared MS/PhD CS table under both degrees.
@@ -473,8 +708,43 @@ async function main() {
     communityCount++;
   }
 
+  // 5. Sample FYPs (v2) — attached to a clearly-labelled sample
+  // account so the showcase is not empty on day one.
+  let sampleFypCount = 0;
+  const sampleUser = await prisma.user.upsert({
+    where: { email: "sample@careerdost.pk" },
+    update: { name: "Career Dost Team (Sample)" },
+    create: {
+      name: "Career Dost Team (Sample)",
+      email: "sample@careerdost.pk",
+      // bcrypt hash of "career-dost-sample" (display-only account).
+      password:
+        "$2b$12$IzQmhUm//EX7tPWpak.ss.m9Vf7n0zo4io.6EGczw9wgeZWDgY4Ou",
+      role: "student",
+      university: "MNSUAM",
+      fieldOfStudy: "Sample projects",
+      bio: "Career Dost ki sample projects — ye asli student projects nahi hain, showcase dikhane ke liye hain.",
+    },
+  });
+  for (const fyp of sampleFyps) {
+    const existing = await prisma.fyp.findFirst({
+      where: { userId: sampleUser.id, title: fyp.title },
+    });
+    if (existing) {
+      await prisma.fyp.update({
+        where: { id: existing.id },
+        data: { ...fyp, status: "approved" },
+      });
+    } else {
+      await prisma.fyp.create({
+        data: { ...fyp, userId: sampleUser.id, status: "approved" },
+      });
+    }
+    sampleFypCount++;
+  }
+
   console.log(
-    `Seeded ${degreeCount} degrees, ${subjectCount} subjects, ${guidanceCount} guidance article(s), ${communityCount} communities.`,
+    `Seeded ${universityCount} universities, ${degreeCount} degrees, ${subjectCount} subjects, ${guidanceCount} guidance article(s), ${communityCount} communities, ${sampleFypCount} sample FYPs.`,
   );
 }
 

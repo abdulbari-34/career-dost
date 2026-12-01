@@ -37,7 +37,7 @@ export default async function HomePage() {
     {
       href: "/counselling",
       title: "1. Career Counselling",
-      body: "Matric / Inter ke baad konsi degree? Interest, jobs, salary aur scholarships ke saath guide karte hain.",
+      body: "Matric / Inter ke baad konsi degree? Pehle apna 12th stream batayen — phir interest ke hisaab se BS degrees suggest karenge.",
     },
     {
       href: "/degrees",
@@ -47,17 +47,40 @@ export default async function HomePage() {
     {
       href: "/coding-help",
       title: "3. Coding Help (Roman Urdu)",
-      body: "Error aaye to paste karo — Roman Urdu mein samjhaye, YouTube keywords aur links ke saath.",
+      body: "Error aaye to paste karo — Roman Urdu mein samjhaye, sahi code aur YouTube links ke saath. Aam errors ki guide bhi hai.",
     },
     {
       href: "/communities",
       title: "4. Communities",
-      body: "Apni field ke like-minded students se milen — BS CS, Agriculture aur general counselling community.",
+      body: "Apni field ke like-minded students se milen — har department ki apni community, plus general counselling community.",
     },
     {
       href: "/fyp",
       title: "5. FYP Showcase",
       body: "Final-year projects jo departments mein qaid rehte thay — ab live, taake doosre students inspire hon.",
+    },
+  ];
+
+  const newSections = [
+    {
+      href: "/universities",
+      title: "Explore Universities",
+      body: "Pakistan ki 286 HEC-recognised universities — province aur public/private ke hisaab se. University par click karke uske programmes dekhen.",
+    },
+    {
+      href: "/learn",
+      title: "Learning Hub",
+      body: "BS CS programming tracks (Basic → Advanced) aur MLT labs ke animated step-guides. Video lessons Coming Soon.",
+    },
+    {
+      href: "/vibe-coding",
+      title: "Vibe Coding Guide",
+      body: "AI se coding seekhen — kahan se shuru karen, konsa tool kis liye acha hai, aur prompt engineering kaise karen.",
+    },
+    {
+      href: "/guide-after-matric",
+      title: "Matric ke baad Guide",
+      body: "Matric ke baad konsa stream? Pre-Medical, Pre-Engineering, ICS, ICom ya FA — aur Inter ke baad kya karna hai.",
     },
   ];
 
@@ -179,6 +202,23 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* New in v2 */}
+      <section className="max-w-6xl mx-auto px-4 py-8">
+        <h2 className="text-2xl font-bold mb-4">Aur kya naya hai?</h2>
+        <div className="grid md:grid-cols-2 gap-4">
+          {newSections.map((section) => (
+            <Link
+              key={section.title}
+              href={section.href}
+              className="bg-white border rounded p-5 hover:shadow"
+            >
+              <h3 className="font-bold text-lg">{section.title}</h3>
+              <p className="text-sm mt-1">{section.body}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
     </>
   );
 }

@@ -7,7 +7,10 @@ type Result = {
   id: number;
   explanation: string;
   keywords: string[];
+  links?: string[];
   status: string;
+  source?: string;
+  kbTitle?: string | null;
 };
 
 export default function CodingForm() {
@@ -118,9 +121,36 @@ export default function CodingForm() {
       {result && (
         <div className="bg-white border rounded p-6 mt-6">
           <h2 className="font-bold text-lg">Aapka error</h2>
+          {result.kbTitle && (
+            <p className="text-sm mt-1">
+              <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-semibold">
+                Guide se jawab mila
+              </span>{" "}
+              <span className="font-semibold">{result.kbTitle}</span>
+            </p>
+          )}
           <h3 className="font-bold mt-4">Wazahat (Roman Urdu)</h3>
-          <p className="mt-1">{result.explanation}</p>
-          {result.keywords.length > 0 && (
+          <p className="mt-1 whitespace-pre-line">{result.explanation}</p>
+          {result.links && result.links.length > 0 && (
+            <>
+              <h3 className="font-bold mt-4">YouTube par dekhen</h3>
+              <ul className="list-disc list-inside text-sm mt-1">
+                {result.links.map((link, i) => (
+                  <li key={link}>
+                    <a
+                      className="text-emerald-700 underline"
+                      target="_blank"
+                      rel="noopener"
+                      href={link}
+                    >
+                      {result.keywords[i] ?? "YouTube par search karen"}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {result.keywords.length > 0 && (!result.links || result.links.length === 0) && (
             <>
               <h3 className="font-bold mt-4">YouTube par search karen</h3>
               <ul className="list-disc list-inside text-sm mt-1">
@@ -143,7 +173,7 @@ export default function CodingForm() {
             Status:{" "}
             {result.status === "pending_ai"
               ? "AI explanation pending — ye feature AI API se connect ho raha hai."
-              : "Explained"}
+              : "Explained — humari curated guide se"}
           </p>
         </div>
       )}

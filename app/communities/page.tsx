@@ -24,7 +24,8 @@ export default async function CommunitiesPage() {
       <h1 className="text-2xl font-bold">Communities</h1>
       <p className="text-sm text-slate-500 mt-1">
         Apni field ke like-minded students se milen — ya general counselling
-        community mein discuss karen ke konsi degree karni hai.
+        community mein discuss karen ke konsi degree karni hai. Har
+        department ki apni community hai, plus general counselling community.
       </p>
 
       <div className="grid md:grid-cols-3 gap-4 mt-6">
@@ -38,7 +39,7 @@ export default async function CommunitiesPage() {
           <Link
             key={community.id}
             href={`/communities/${community.slug}`}
-            className="bg-white border rounded p-5 hover:shadow block"
+            className="bg-white border rounded-xl p-5 hover:shadow block"
           >
             {community.isGeneral && (
               <span className="bg-emerald-100 text-emerald-800 text-xs font-semibold px-2 py-0.5 rounded">
@@ -55,6 +56,11 @@ export default async function CommunitiesPage() {
           ))
         )}
       </div>
+      <p className="text-xs text-slate-400 mt-6">
+        Har post par reply aur like kar sakte hain — kisi bhi post par click
+        karen. Apni profile par click karke dekhen ke wo student kis
+        university ka hai.
+      </p>
     </div>
   );
 }

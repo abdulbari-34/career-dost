@@ -34,13 +34,13 @@ export default async function FypPage({
   };
 
   // Render the shell even when the database is down.
-  let fyps: (Fyp & { user: { name: string | null } })[] = [];
+  let fyps: (Fyp & { user: { name: string | null; email: string } })[] = [];
   let total = 0;
   try {
     [fyps, total] = await Promise.all([
       prisma.fyp.findMany({
         where,
-        include: { user: { select: { name: true } } },
+        include: { user: { select: { name: true, email: true } } },
         orderBy: { createdAt: "desc" },
         take: PAGE_SIZE,
         skip: (page - 1) * PAGE_SIZE,
@@ -112,7 +112,14 @@ export default async function FypPage({
         ) : (
           fyps.map((fyp) => (
             <div key={fyp.id} className="bg-white border rounded p-5">
-              <h2 className="font-bold text-lg">{fyp.title}</h2>
+              <h2 className="font-bold text-lg">
+                {fyp.title}{" "}
+                {fyp.user.email === "sample@careerdost.pk" && (
+                  <span className="bg-amber-100 text-amber-800 text-xs font-semibold px-2 py-0.5 rounded">
+                    Sample project
+                  </span>
+                )}
+              </h2>
               <p className="text-sm text-slate-500">
                 {fyp.university} · {fyp.department}
                 {fyp.year ? ` · ${fyp.year}` : ""}
@@ -124,6 +131,22 @@ export default async function FypPage({
               </p>
               <p className="text-xs text-slate-400 mt-2">
                 By {fyp.user.name}
+              </p>
+              {/* v2 — contact the lister by email to team up & scale */}
+              <p className="text-sm mt-2">
+                <a
+                  href={`mailto:${fyp.user.email}?subject=${encodeURIComponent(`Career Dost FYP: ${fyp.title}`)}`}
+                  className="text-emerald-700 underline font-semibold"
+                >
+                  Contact karen / Team up →
+                </a>{" "}
+                <span className="text-xs text-slate-400">
+                  ({fyp.user.email})
+                </span>
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                Is project ko aage scale karna chahte hain? Email karke team
+                up karen.
               </p>
               <div className="flex gap-3 mt-3 text-sm">
                 {fyp.demoUrl && (

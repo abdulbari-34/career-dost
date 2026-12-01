@@ -32,13 +32,42 @@ model User {
   university       String? // e.g. MNSUAM
   fieldOfStudy     String? // e.g. BS Computer Science
   currentSemester  Int? // 1-8
+  bio              String?        @db.Text // short public bio (v2 profiles)
+  avatarUrl        String? // optional image URL for the profile picture (v2; no file uploads — URL only)
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
   errorHistories   ErrorHistory[]
   communityPosts   CommunityPost[]
+  communityReplies CommunityReply[]
+  communityLikes   CommunityPostLike[]
   fyps             Fyp[]
 
   @@map("users")
+}
+
+// v2 — Universities (HEC-recognised). Seed starts with MNSUAM only
+// (verified from the prospectus); more universities are added from
+// HEC/PHEC data only — never invented. Fees are NEVER stored here:
+// fees change yearly, so the UI links to each university's official
+// site instead of publishing a number.
+model University {
+  id              Int      @id @default(autoincrement())
+  name            String // e.g. "Muhammad Nawaz Shareef University of Agriculture, Multan"
+  slug            String   @unique
+  shortName       String? // e.g. "MNSUAM"
+  province        String // Punjab | KPK | Balochistan | Sindh | Gilgit | Kashmir
+  type            String // public | private
+  city            String?
+  website         String?
+  establishedYear Int?
+  description     String?  @db.Text
+  status          String   @default("active") // active | draft
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  degrees         Degree[]
+
+  @@index([province, type, status])
+  @@map("universities")
 }
 
 model Degree {
@@ -49,6 +78,8 @@ model Degree {
   faculty            String? // e.g. "Institute of Computing"
   department         String?
   major              String? // e.g. "Agronomy" (B.Sc. (Hons.) Agriculture majors)
+  universityId       Int? // v2: which university offers this degree (MNSUAM for all seed rows)
+  university         University?       @relation(fields: [universityId], references: [id], onDelete: SetNull)
   durationText       String? // e.g. "8 semesters" / "4–8 semesters" (as printed; null = not stated)
   totalCreditHours   Int?
   eligibility        String?           @db.Text
@@ -149,9 +180,41 @@ model CommunityPost {
   status      String    @default("visible") // visible | hidden (moderation)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  replies     CommunityReply[]
+  likes       CommunityPostLike[]
 
   @@index([communityId, createdAt])
   @@map("community_posts")
+}
+
+// v2 — replies on community posts (any student can reply to any post).
+model CommunityReply {
+  id        Int           @id @default(autoincrement())
+  postId    Int
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body      String        @db.Text
+  status    String        @default("visible") // visible | hidden (moderation)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([postId, createdAt])
+  @@map("community_replies")
+}
+
+// v2 — likes on community posts (one like per student per post).
+model CommunityPostLike {
+  id        Int           @id @default(autoincrement())
+  postId    Int
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@map("community_post_likes")
 }
 
 model Fyp {

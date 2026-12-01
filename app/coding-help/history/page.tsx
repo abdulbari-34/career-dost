@@ -53,6 +53,9 @@ export default async function CodingHistoryPage({
           const keywords = Array.isArray(item.youtubeKeywords)
             ? (item.youtubeKeywords as string[])
             : [];
+          const links = Array.isArray(item.youtubeLinks)
+            ? (item.youtubeLinks as string[])
+            : [];
           return (
             <div key={item.id} className="bg-white border rounded p-5 mt-4">
               <pre className="text-sm bg-slate-100 rounded p-3 overflow-x-auto">
@@ -64,10 +67,28 @@ export default async function CodingHistoryPage({
                 </pre>
               )}
               <h3 className="font-bold mt-3">Wazahat (Roman Urdu)</h3>
-              <p className="text-sm mt-1">
+              <p className="text-sm mt-1 whitespace-pre-line">
                 {item.explanationRomanUrdu ?? "—"}
               </p>
-              {keywords.length > 0 && (
+              {links.length > 0 ? (
+                <>
+                  <h3 className="font-bold mt-3">YouTube par seekhen</h3>
+                  <ul className="list-disc list-inside text-sm mt-1">
+                    {links.map((link, i) => (
+                      <li key={link}>
+                        <a
+                          className="text-emerald-700 underline"
+                          target="_blank"
+                          rel="noopener"
+                          href={link}
+                        >
+                          {keywords[i] ?? "YouTube par search karen"}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : keywords.length > 0 ? (
                 <>
                   <h3 className="font-bold mt-3">YouTube keywords</h3>
                   <ul className="list-disc list-inside text-sm mt-1">
@@ -85,7 +106,7 @@ export default async function CodingHistoryPage({
                     ))}
                   </ul>
                 </>
-              )}
+              ) : null}
               <p className="text-xs text-slate-400 mt-3">
                 {item.createdAt.toLocaleString("en-GB", {
                   day: "2-digit",

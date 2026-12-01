@@ -28,11 +28,17 @@ export default async function RootLayout({
               <Link className="hover:underline" href="/degrees">
                 Degrees
               </Link>
+              <Link className="hover:underline" href="/universities">
+                Universities
+              </Link>
               <Link className="hover:underline" href="/counselling">
                 Career Counselling
               </Link>
               <Link className="hover:underline" href="/coding-help">
                 Coding Help
+              </Link>
+              <Link className="hover:underline" href="/learn">
+                Learn
               </Link>
               <Link className="hover:underline" href="/communities">
                 Communities
@@ -42,7 +48,12 @@ export default async function RootLayout({
               </Link>
               {session?.user ? (
                 <>
-                  <span className="text-emerald-100">{session.user.name}</span>
+                  <Link
+                    href="/profile"
+                    className="text-emerald-100 hover:underline"
+                  >
+                    {session.user.name}
+                  </Link>
                   <form
                     action={async () => {
                       "use server";

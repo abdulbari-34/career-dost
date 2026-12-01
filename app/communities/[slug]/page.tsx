@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
-import type { Community, CommunityPost } from "@prisma/client";
+import type { Community } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import Avatar from "@/app/components/Avatar";
 import PostForm from "./PostForm";
+import ReplyForm from "./ReplyForm";
+import LikeButton from "./LikeButton";
 
 // Pages that read the database must render on request, not at build
 // time — Hostinger builds the app before the database exists, so
@@ -22,6 +25,31 @@ function timeAgo(date: Date): string {
   const days = Math.floor(hours / 24);
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
+
+type PostWithMeta = {
+  id: number;
+  body: string;
+  createdAt: Date;
+  user: {
+    id: number;
+    name: string | null;
+    avatarUrl: string | null;
+    university: string | null;
+  };
+  replies: Array<{
+    id: number;
+    body: string;
+    createdAt: Date;
+    user: {
+      id: number;
+      name: string | null;
+      avatarUrl: string | null;
+      university: string | null;
+    };
+  }>;
+  _count: { likes: number };
+  likedByMe: boolean;
+};
 
 export default async function CommunityDetailPage({
   params,
@@ -68,13 +96,30 @@ export default async function CommunityDetailPage({
 
   if (!community) notFound();
 
-  let posts: (CommunityPost & { user: { name: string | null } })[] = [];
+  const session = await auth();
+  const myId = session?.user ? parseInt(session.user.id, 10) : null;
+
+  let posts: PostWithMeta[] = [];
   let total = 0;
   try {
-    [posts, total] = await Promise.all([
+    const [rawPosts, count] = await Promise.all([
       prisma.communityPost.findMany({
         where: { communityId: community.id, status: "visible" },
-        include: { user: { select: { name: true } } },
+        include: {
+          user: {
+            select: { id: true, name: true, avatarUrl: true, university: true },
+          },
+          replies: {
+            where: { status: "visible" },
+            include: {
+              user: {
+                select: { id: true, name: true, avatarUrl: true, university: true },
+              },
+            },
+            orderBy: { createdAt: "asc" },
+          },
+          _count: { select: { likes: true } },
+        },
         orderBy: { createdAt: "desc" },
         take: PAGE_SIZE,
         skip: (page - 1) * PAGE_SIZE,
@@ -83,12 +128,27 @@ export default async function CommunityDetailPage({
         where: { communityId: community.id, status: "visible" },
       }),
     ]);
+    total = count;
+
+    let likedIds = new Set<number>();
+    if (myId && rawPosts.length > 0) {
+      const myLikes = await prisma.communityPostLike.findMany({
+        where: {
+          userId: myId,
+          postId: { in: rawPosts.map((p) => p.id) },
+        },
+        select: { postId: true },
+      });
+      likedIds = new Set(myLikes.map((l) => l.postId));
+    }
+
+    posts = rawPosts.map((p) => ({ ...p, likedByMe: likedIds.has(p.id) }));
   } catch {
-    // Database unavailable — empty posts; the shell still renders.
+    // Database unavailable (or v2 tables not migrated yet) — the
+    // shell still renders; posts stay empty.
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const session = await auth();
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
@@ -128,13 +188,93 @@ export default async function CommunityDetailPage({
           </p>
         ) : (
           posts.map((post) => (
-            <div key={post.id} className="bg-white border rounded p-5">
-              <p className="text-sm font-semibold">{post.user.name}</p>
-              <p className="text-xs text-slate-400">
-                {timeAgo(post.createdAt)}
-              </p>
-              <p className="mt-2 whitespace-pre-line">{post.body}</p>
-            </div>
+            <article
+              key={post.id}
+              className="bg-white border rounded-xl p-5 shadow-sm"
+            >
+              {/* Author row — avatar + name (links to public profile) */}
+              <div className="flex items-center gap-3">
+                <Avatar
+                  name={post.user.name}
+                  avatarUrl={post.user.avatarUrl}
+                  userId={post.user.id}
+                />
+                <div>
+                  <Link
+                    href={`/profile/${post.user.id}`}
+                    className="text-sm font-semibold hover:underline"
+                  >
+                    {post.user.name}
+                  </Link>
+                  <p className="text-xs text-slate-400">
+                    {post.user.university ?? "University nahi likhi"} ·{" "}
+                    {timeAgo(post.createdAt)}
+                  </p>
+                </div>
+              </div>
+
+              <p className="mt-3 whitespace-pre-line">{post.body}</p>
+
+              {/* Actions: like + reply count */}
+              <div className="flex items-center gap-4 mt-3 pt-3 border-t">
+                <LikeButton
+                  slug={slug}
+                  postId={post.id}
+                  initialLiked={post.likedByMe}
+                  initialCount={post._count.likes}
+                  loggedIn={Boolean(session?.user)}
+                />
+                <span className="text-sm text-slate-500">
+                  {post.replies.length} repl
+                  {post.replies.length === 1 ? "y" : "ies"}
+                </span>
+              </div>
+
+              {/* Replies */}
+              {post.replies.length > 0 && (
+                <div className="mt-3 space-y-3 pl-4 border-l-2 border-emerald-100">
+                  {post.replies.map((reply) => (
+                    <div key={reply.id} className="flex items-start gap-2">
+                      <Avatar
+                        name={reply.user.name}
+                        avatarUrl={reply.user.avatarUrl}
+                        size="sm"
+                        userId={reply.user.id}
+                      />
+                      <div className="bg-slate-50 border rounded-lg px-3 py-2 flex-1">
+                        <p className="text-xs font-semibold">
+                          <Link
+                            href={`/profile/${reply.user.id}`}
+                            className="hover:underline"
+                          >
+                            {reply.user.name}
+                          </Link>{" "}
+                          <span className="text-slate-400 font-normal">
+                            · {reply.user.university ?? "—"} ·{" "}
+                            {timeAgo(reply.createdAt)}
+                          </span>
+                        </p>
+                        <p className="text-sm mt-0.5 whitespace-pre-line">
+                          {reply.body}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {session?.user ? (
+                <ReplyForm slug={slug} postId={post.id} />
+              ) : (
+                <p className="text-xs text-slate-400 mt-3">
+                  Reply karne ke liye{" "}
+                  <Link href="/login" className="text-emerald-700 underline">
+                    login karen
+                  </Link>
+                  .
+                </p>
+              )}
+            </article>
           ))
         )}
       </div>

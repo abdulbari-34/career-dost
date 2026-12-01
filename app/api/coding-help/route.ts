@@ -3,15 +3,16 @@ import { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { PENDING_EXPLANATION, suggestKeywords } from "@/lib/coding";
+import { findKbEntry, youtubeSearchLinks } from "@/lib/error-kb";
 
-// POST /api/coding-help — save the student's error and return the
-// (placeholder, for now) Roman-Urdu explanation + YouTube keywords.
+// POST /api/coding-help — save the student's error and return a
+// Roman-Urdu explanation + YouTube links.
 //
-// PHASE 1 BEHAVIOUR (honest placeholder): the AI API is NOT wired
-// yet, so the explanation is a clear placeholder and the row is
-// stored as `pending_ai`. Once GEMINI_API_KEY is set, lib/coding.ts
-// `explainViaAi()` generates the real explanation and marks the row
-// `explained`. Never show a fake explanation.
+// v2 BEHAVIOUR: common beginner errors are answered INSTANTLY from
+// the curated knowledge base (lib/error-kb.ts — human-written Roman
+// Urdu, never faked AI). Errors the KB does not cover keep the honest
+// "AI explanation pending" state (Phase 2, Gemini API). Never show a
+// fake explanation.
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user) {
@@ -54,16 +55,27 @@ export async function POST(request: Request) {
     );
   }
 
+  // 1. Curated KB first (instant, honest answer).
+  const kb = findKbEntry(errorText);
+  const keywords = kb
+    ? kb.youtubeKeywords
+    : suggestKeywords(errorText, language);
+  const links = youtubeSearchLinks(keywords);
+
+  const explanation = kb
+    ? `${kb.explanation}\n\n--- Sahi code ---\n${kb.correctCode}\n\n--- Desi misaal ---\n${kb.desiExample}`
+    : PENDING_EXPLANATION;
+
   const history = await prisma.errorHistory.create({
     data: {
       userId: parseInt(session.user.id, 10),
       errorText,
       codeSnippet,
-      language,
-      explanationRomanUrdu: PENDING_EXPLANATION,
-      youtubeKeywords: suggestKeywords(errorText, language),
-      youtubeLinks: Prisma.DbNull, // filled by YouTube API in Phase 2
-      status: "pending_ai",
+      language: language ?? kb?.language ?? null,
+      explanationRomanUrdu: explanation,
+      youtubeKeywords: keywords,
+      youtubeLinks: links,
+      status: kb ? "explained" : "pending_ai",
     },
   });
 
@@ -72,8 +84,13 @@ export async function POST(request: Request) {
       id: history.id,
       explanation: history.explanationRomanUrdu,
       keywords: history.youtubeKeywords,
+      links,
       status: history.status,
-      message: "Error save ho gaya. AI wazahat jald aa rahi hai.",
+      source: kb ? "kb" : "pending_ai",
+      kbTitle: kb?.title ?? null,
+      message: kb
+        ? "Is error ka jawab humari guide se mil gaya!"
+        : "Error save ho gaya. AI wazahat jald aa rahi hai.",
     },
     { status: 201 },
   );

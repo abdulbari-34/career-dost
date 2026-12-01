@@ -3,10 +3,20 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function FypForm({ defaultUniversity }: { defaultUniversity: string }) {
+export default function FypForm({
+  defaultUniversity,
+  universities,
+  departments,
+}: {
+  defaultUniversity: string;
+  universities: string[];
+  departments: string[];
+}) {
   const router = useRouter();
   const [university, setUniversity] = useState(defaultUniversity);
+  const [universityOther, setUniversityOther] = useState("");
   const [department, setDepartment] = useState("");
+  const [departmentOther, setDepartmentOther] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [demoUrl, setDemoUrl] = useState("");
@@ -20,13 +30,22 @@ export default function FypForm({ defaultUniversity }: { defaultUniversity: stri
     e.preventDefault();
     setSubmitting(true);
     setError("");
+    const finalUniversity =
+      university === "__other__" ? universityOther.trim() : university.trim();
+    const finalDepartment =
+      department === "__other__" ? departmentOther.trim() : department.trim();
+    if (!finalUniversity || !finalDepartment) {
+      setError("University aur department dono zaroori hain.");
+      setSubmitting(false);
+      return;
+    }
     try {
       const res = await fetch("/api/fyp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          university,
-          department,
+          university: finalUniversity,
+          department: finalDepartment,
           title,
           description,
           demo_url: demoUrl.trim() || null,
@@ -68,29 +87,121 @@ export default function FypForm({ defaultUniversity }: { defaultUniversity: stri
         <label className="block text-sm font-medium mb-1" htmlFor="university">
           University *
         </label>
-        <input
-          id="university"
-          type="text"
-          required
-          value={university}
-          onChange={(e) => setUniversity(e.target.value)}
-          placeholder="e.g. MNSUAM"
-          className={inputCls}
-        />
+        {universities.length > 0 ? (
+          <>
+            <select
+              id="university"
+              required
+              value={
+                university === "__other__"
+                  ? "__other__"
+                  : universities.includes(university)
+                    ? university
+                    : university
+                      ? "__other__"
+                      : ""
+              }
+              onChange={(e) => setUniversity(e.target.value)}
+              className={inputCls}
+            >
+              <option value="">— University select karen —</option>
+              {universities.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+              <option value="__other__">Other (neeche likhen)</option>
+            </select>
+            {(university === "__other__" ||
+              (university !== "" && !universities.includes(university))) && (
+              <input
+                type="text"
+                value={
+                  university === "__other__" ? universityOther : university
+                }
+                onChange={(e) => {
+                  if (university === "__other__") {
+                    setUniversityOther(e.target.value);
+                  } else {
+                    setUniversity(e.target.value);
+                  }
+                }}
+                placeholder="University ka naam likhen"
+                className={`${inputCls} mt-2`}
+              />
+            )}
+          </>
+        ) : (
+          <input
+            id="university"
+            type="text"
+            required
+            value={university}
+            onChange={(e) => setUniversity(e.target.value)}
+            placeholder="e.g. MNSUAM"
+            className={inputCls}
+          />
+        )}
       </div>
       <div>
         <label className="block text-sm font-medium mb-1" htmlFor="department">
           Department *
         </label>
-        <input
-          id="department"
-          type="text"
-          required
-          value={department}
-          onChange={(e) => setDepartment(e.target.value)}
-          placeholder="e.g. Institute of Computing"
-          className={inputCls}
-        />
+        {departments.length > 0 ? (
+          <>
+            <select
+              id="department"
+              required
+              value={
+                department === "__other__"
+                  ? "__other__"
+                  : departments.includes(department)
+                    ? department
+                    : department
+                      ? "__other__"
+                      : ""
+              }
+              onChange={(e) => setDepartment(e.target.value)}
+              className={inputCls}
+            >
+              <option value="">— Department select karen —</option>
+              {departments.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+              <option value="__other__">Other (neeche likhen)</option>
+            </select>
+            {(department === "__other__" ||
+              (department !== "" && !departments.includes(department))) && (
+              <input
+                type="text"
+                value={
+                  department === "__other__" ? departmentOther : department
+                }
+                onChange={(e) => {
+                  if (department === "__other__") {
+                    setDepartmentOther(e.target.value);
+                  } else {
+                    setDepartment(e.target.value);
+                  }
+                }}
+                placeholder="Department ka naam likhen"
+                className={`${inputCls} mt-2`}
+              />
+            )}
+          </>
+        ) : (
+          <input
+            id="department"
+            type="text"
+            required
+            value={department}
+            onChange={(e) => setDepartment(e.target.value)}
+            placeholder="e.g. Institute of Computing"
+            className={inputCls}
+          />
+        )}
       </div>
       <div>
         <label className="block text-sm font-medium mb-1" htmlFor="title">

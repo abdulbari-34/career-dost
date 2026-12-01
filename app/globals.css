@@ -1,1 +1,35 @@
 @import "tailwindcss";
+
+/* Career Dost v2 — MLT lab step-guide animations (pure CSS, no video). */
+@keyframes cd-pour-fill {
+  0% { height: 8%; }
+  100% { height: 78%; }
+}
+@keyframes cd-drop-fall {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(56px); opacity: 0; }
+}
+@keyframes cd-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes cd-mix-sway {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes cd-pulse-soft {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.12); opacity: 0.75; }
+}
+@keyframes cd-read-scan {
+  0% { transform: translateX(-14px); }
+  100% { transform: translateX(14px); }
+}
+.cd-anim-pour { animation: cd-pour-fill 2.2s ease-in-out infinite alternate; }
+.cd-anim-drop { animation: cd-drop-fall 1.8s ease-in infinite; }
+.cd-anim-spin { animation: cd-spin 1.6s linear infinite; }
+.cd-anim-mix { animation: cd-mix-sway 1.4s ease-in-out infinite; transform-origin: top center; }
+.cd-anim-pulse { animation: cd-pulse-soft 1.6s ease-in-out infinite; }
+.cd-anim-read { animation: cd-read-scan 1.6s ease-in-out infinite alternate; }
