@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Fyp } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 // Pages that read the database must render on request, not at build
@@ -32,16 +33,23 @@ export default async function FypPage({
       : {}),
   };
 
-  const [fyps, total] = await Promise.all([
-    prisma.fyp.findMany({
-      where,
-      include: { user: { select: { name: true } } },
-      orderBy: { createdAt: "desc" },
-      take: PAGE_SIZE,
-      skip: (page - 1) * PAGE_SIZE,
-    }),
-    prisma.fyp.count({ where }),
-  ]);
+  // Render the shell even when the database is down.
+  let fyps: (Fyp & { user: { name: string | null } })[] = [];
+  let total = 0;
+  try {
+    [fyps, total] = await Promise.all([
+      prisma.fyp.findMany({
+        where,
+        include: { user: { select: { name: true } } },
+        orderBy: { createdAt: "desc" },
+        take: PAGE_SIZE,
+        skip: (page - 1) * PAGE_SIZE,
+      }),
+      prisma.fyp.count({ where }),
+    ]);
+  } catch {
+    // Database unavailable — empty results; the shell still renders.
+  }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 

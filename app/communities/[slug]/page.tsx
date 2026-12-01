@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
+import type { Community, CommunityPost } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import PostForm from "./PostForm";
 
@@ -33,23 +34,58 @@ export default async function CommunityDetailPage({
   const search = await searchParams;
   const page = Math.max(1, parseInt(search.page ?? "1", 10) || 1);
 
-  const community = await prisma.community.findUnique({
-    where: { slug },
-  });
+  // If the database is down, render a shell instead of a server error.
+  let community: Community | null = null;
+  let dbDown = false;
+  try {
+    community = await prisma.community.findUnique({
+      where: { slug },
+    });
+  } catch {
+    dbDown = true;
+  }
+
+  if (dbDown) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <Link
+          href="/communities"
+          className="text-sm text-emerald-700 underline"
+        >
+          ← All communities
+        </Link>
+        <div className="bg-amber-50 border border-amber-200 rounded p-6 mt-6">
+          <p className="font-semibold">
+            Community data abhi load nahi ho raha.
+          </p>
+          <p className="text-sm mt-1">
+            Database setup chal raha hai — thodi der mein dobara try karen.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (!community) notFound();
 
-  const [posts, total] = await Promise.all([
-    prisma.communityPost.findMany({
-      where: { communityId: community.id, status: "visible" },
-      include: { user: { select: { name: true } } },
-      orderBy: { createdAt: "desc" },
-      take: PAGE_SIZE,
-      skip: (page - 1) * PAGE_SIZE,
-    }),
-    prisma.communityPost.count({
-      where: { communityId: community.id, status: "visible" },
-    }),
-  ]);
+  let posts: (CommunityPost & { user: { name: string | null } })[] = [];
+  let total = 0;
+  try {
+    [posts, total] = await Promise.all([
+      prisma.communityPost.findMany({
+        where: { communityId: community.id, status: "visible" },
+        include: { user: { select: { name: true } } },
+        orderBy: { createdAt: "desc" },
+        take: PAGE_SIZE,
+        skip: (page - 1) * PAGE_SIZE,
+      }),
+      prisma.communityPost.count({
+        where: { communityId: community.id, status: "visible" },
+      }),
+    ]);
+  } catch {
+    // Database unavailable — empty posts; the shell still renders.
+  }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const session = await auth();

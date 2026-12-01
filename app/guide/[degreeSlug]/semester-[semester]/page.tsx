@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Degree, GuidanceContent, Subject } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 // Pages that read the database must render on request, not at build
@@ -18,21 +19,51 @@ export default async function GuidePage({
     notFound();
   }
 
-  const degree = await prisma.degree.findUnique({
-    where: { slug: degreeSlug },
-  });
+  // If the database is down, render a shell instead of a server error.
+  let degree: Degree | null = null;
+  let dbDown = false;
+  try {
+    degree = await prisma.degree.findUnique({
+      where: { slug: degreeSlug },
+    });
+  } catch {
+    dbDown = true;
+  }
+
+  if (dbDown) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <Link href="/degrees" className="text-sm text-emerald-700 underline">
+          ← All degrees
+        </Link>
+        <div className="bg-amber-50 border border-amber-200 rounded p-6 mt-6">
+          <p className="font-semibold">Guide data abhi load nahi ho raha.</p>
+          <p className="text-sm mt-1">
+            Database setup chal raha hai — thodi der mein dobara try karen.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (!degree) notFound();
 
-  const [subjects, articles] = await Promise.all([
-    prisma.subject.findMany({
-      where: { degreeId: degree.id, semester },
-      orderBy: { code: "asc" },
-    }),
-    prisma.guidanceContent.findMany({
-      where: { degreeId: degree.id, semester, status: "published" },
-      orderBy: { title: "asc" },
-    }),
-  ]);
+  let subjects: Subject[] = [];
+  let articles: GuidanceContent[] = [];
+  try {
+    [subjects, articles] = await Promise.all([
+      prisma.subject.findMany({
+        where: { degreeId: degree.id, semester },
+        orderBy: { code: "asc" },
+      }),
+      prisma.guidanceContent.findMany({
+        where: { degreeId: degree.id, semester, status: "published" },
+        orderBy: { title: "asc" },
+      }),
+    ]);
+  } catch {
+    // Database unavailable — the page already renders empty states.
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">

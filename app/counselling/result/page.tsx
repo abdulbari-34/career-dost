@@ -39,6 +39,7 @@ export default async function CounsellingResultPage({
   // NOT an AI model — AI counselling (Gemini API) plugs in here in a
   // later phase. The AI must never invent salary or scholarship
   // figures — it may only use the degree's stored notes or say "TBD".
+  let dbDown = false;
   let matches: Array<{
     id: number;
     name: string;
@@ -53,32 +54,37 @@ export default async function CounsellingResultPage({
   }> = [];
 
   if (educationLevel && interests.length > 0) {
-    const degrees = await prisma.degree.findMany({
-      where: { status: "active" },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        major: true,
-        faculty: true,
-        level: true,
-        jobsNote: true,
-        salaryNote: true,
-        fieldTags: true,
-      },
-    });
+    try {
+      const degrees = await prisma.degree.findMany({
+        where: { status: "active" },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          major: true,
+          faculty: true,
+          level: true,
+          jobsNote: true,
+          salaryNote: true,
+          fieldTags: true,
+        },
+      });
 
-    matches = degrees
-      .map((degree) => {
-        const tags = Array.isArray(degree.fieldTags)
-          ? (degree.fieldTags as string[])
-          : [];
-        const matchedTags = tags.filter((tag) => interests.includes(tag));
-        return { ...degree, matchScore: matchedTags.length, matchedTags };
-      })
-      .filter((degree) => degree.matchScore > 0)
-      .sort((a, b) => b.matchScore - a.matchScore)
-      .slice(0, 3);
+      matches = degrees
+        .map((degree) => {
+          const tags = Array.isArray(degree.fieldTags)
+            ? (degree.fieldTags as string[])
+            : [];
+          const matchedTags = tags.filter((tag) => interests.includes(tag));
+          return { ...degree, matchScore: matchedTags.length, matchedTags };
+        })
+        .filter((degree) => degree.matchScore > 0)
+        .sort((a, b) => b.matchScore - a.matchScore)
+        .slice(0, 3);
+    } catch {
+      // Database down — matches stay empty; the page shows a message.
+      dbDown = true;
+    }
   }
 
   return (
@@ -104,15 +110,33 @@ export default async function CounsellingResultPage({
         </div>
       ) : matches.length === 0 ? (
         <div className="bg-amber-50 border border-amber-200 rounded p-6 mt-6">
-          <p className="font-semibold">Koi match nahi mila.</p>
-          <p className="text-sm mt-1">
-            Apki interests se koi degree match nahi hui. Alag interests
-            select karke dobara try karen, ya{" "}
-            <Link className="text-emerald-700 underline" href="/degrees">
-              saari degrees explore karen
-            </Link>
-            .
-          </p>
+          {dbDown ? (
+            <>
+              <p className="font-semibold">
+                Degree data abhi load nahi ho raha.
+              </p>
+              <p className="text-sm mt-1">
+                Database setup chal raha hai — thodi der mein dobara try
+                karen, ya{" "}
+                <Link className="text-emerald-700 underline" href="/degrees">
+                  saari degrees explore karen
+                </Link>
+                .
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">Koi match nahi mila.</p>
+              <p className="text-sm mt-1">
+                Apki interests se koi degree match nahi hui. Alag interests
+                select karke dobara try karen, ya{" "}
+                <Link className="text-emerald-700 underline" href="/degrees">
+                  saari degrees explore karen
+                </Link>
+                .
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <>

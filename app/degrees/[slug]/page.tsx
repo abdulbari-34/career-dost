@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 // Pages that read the database must render on request, not at build
@@ -18,16 +19,41 @@ export default async function DegreeDetailPage({
 }) {
   const { slug } = await params;
 
-  const degree = await prisma.degree.findUnique({
-    where: { slug },
-    include: {
-      subjects: { orderBy: [{ semester: "asc" }, { code: "asc" }] },
-      guidanceContents: {
-        where: { status: "published" },
-        orderBy: { semester: "asc" },
+  // If the database is down, render a shell instead of a server error.
+  let degree: Prisma.DegreeGetPayload<{
+    include: { subjects: true; guidanceContents: true };
+  }> | null = null;
+  let dbDown = false;
+  try {
+    degree = await prisma.degree.findUnique({
+      where: { slug },
+      include: {
+        subjects: { orderBy: [{ semester: "asc" }, { code: "asc" }] },
+        guidanceContents: {
+          where: { status: "published" },
+          orderBy: { semester: "asc" },
+        },
       },
-    },
-  });
+    });
+  } catch {
+    dbDown = true;
+  }
+
+  if (dbDown) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <Link href="/degrees" className="text-sm text-emerald-700 underline">
+          ← All degrees
+        </Link>
+        <div className="bg-amber-50 border border-amber-200 rounded p-6 mt-6">
+          <p className="font-semibold">Degree data abhi load nahi ho raha.</p>
+          <p className="text-sm mt-1">
+            Database setup chal raha hai — thodi der mein dobara try karen.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (!degree) notFound();
 

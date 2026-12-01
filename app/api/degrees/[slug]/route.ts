@@ -8,12 +8,20 @@ export async function GET(
 ) {
   const { slug } = await params;
 
-  const degree = await prisma.degree.findUnique({
-    where: { slug },
-    include: {
-      subjects: { orderBy: [{ semester: "asc" }, { code: "asc" }] },
-    },
-  });
+  let degree;
+  try {
+    degree = await prisma.degree.findUnique({
+      where: { slug },
+      include: {
+        subjects: { orderBy: [{ semester: "asc" }, { code: "asc" }] },
+      },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Database unavailable — please try again shortly." },
+      { status: 503 },
+    );
+  }
 
   if (!degree) {
     return NextResponse.json({ error: "Degree not found." }, { status: 404 });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Community } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 // Pages that read the database must render on request, not at build
@@ -7,10 +8,16 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export default async function CommunitiesPage() {
-  const communities = await prisma.community.findMany({
-    orderBy: [{ isGeneral: "desc" }, { name: "asc" }],
-    include: { _count: { select: { posts: true } } },
-  });
+  // Render the shell even when the database is down.
+  let communities: (Community & { _count: { posts: number } })[] = [];
+  try {
+    communities = await prisma.community.findMany({
+      orderBy: [{ isGeneral: "desc" }, { name: "asc" }],
+      include: { _count: { select: { posts: true } } },
+    });
+  } catch {
+    // Database unavailable — empty list; the shell still renders.
+  }
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
@@ -21,7 +28,13 @@ export default async function CommunitiesPage() {
       </p>
 
       <div className="grid md:grid-cols-3 gap-4 mt-6">
-        {communities.map((community) => (
+        {communities.length === 0 ? (
+          <p className="text-slate-500">
+            Communities abhi load ho rahi hain — database setup ke baad yahan
+            nazar aayengi.
+          </p>
+        ) : (
+          communities.map((community) => (
           <Link
             key={community.id}
             href={`/communities/${community.slug}`}
@@ -39,7 +52,8 @@ export default async function CommunitiesPage() {
               {community._count.posts} posts
             </p>
           </Link>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );

@@ -26,23 +26,30 @@ export async function GET(request: Request) {
       : {}),
   };
 
-  const [degrees, total] = await Promise.all([
-    prisma.degree.findMany({
-      where,
-      orderBy: { name: "asc" },
-      take: perPage,
-      skip: (page - 1) * perPage,
-    }),
-    prisma.degree.count({ where }),
-  ]);
+  try {
+    const [degrees, total] = await Promise.all([
+      prisma.degree.findMany({
+        where,
+        orderBy: { name: "asc" },
+        take: perPage,
+        skip: (page - 1) * perPage,
+      }),
+      prisma.degree.count({ where }),
+    ]);
 
-  return NextResponse.json({
-    data: degrees,
-    meta: {
-      total,
-      page,
-      per_page: perPage,
-      last_page: Math.max(1, Math.ceil(total / perPage)),
-    },
-  });
+    return NextResponse.json({
+      data: degrees,
+      meta: {
+        total,
+        page,
+        per_page: perPage,
+        last_page: Math.max(1, Math.ceil(total / perPage)),
+      },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Database unavailable — please try again shortly." },
+      { status: 503 },
+    );
+  }
 }
