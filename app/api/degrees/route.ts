@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { degreeScalarSelect } from "@/lib/degree-select";
 
 // GET /api/degrees?level=&q=&page= — read-only degree list
 // (Phase 1: for a future mobile app; write endpoints arrive with the
@@ -33,6 +34,7 @@ export async function GET(request: Request) {
         orderBy: { name: "asc" },
         take: perPage,
         skip: (page - 1) * perPage,
+        select: degreeScalarSelect,
       }),
       prisma.degree.count({ where }),
     ]);

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { degreeScalarSelect } from "@/lib/degree-select";
+import type { DegreeWithRelations } from "@/lib/degree-select";
 import {
   DEGREE_EXTRAS,
   SCHOLARSHIPS,
@@ -25,14 +26,13 @@ export default async function DegreeDetailPage({
   const { slug } = await params;
 
   // If the database is down, render a shell instead of a server error.
-  let degree: Prisma.DegreeGetPayload<{
-    include: { subjects: true; guidanceContents: true };
-  }> | null = null;
+  let degree: DegreeWithRelations | null = null;
   let dbDown = false;
   try {
     degree = await prisma.degree.findUnique({
       where: { slug },
-      include: {
+      select: {
+        ...degreeScalarSelect,
         subjects: { orderBy: [{ semester: "asc" }, { code: "asc" }] },
         guidanceContents: {
           where: { status: "published" },

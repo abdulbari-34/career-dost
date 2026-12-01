@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { degreeScalarSelect } from "@/lib/degree-select";
 
 // GET /api/degrees/[slug] — one degree with its subjects.
 export async function GET(
@@ -12,7 +13,8 @@ export async function GET(
   try {
     degree = await prisma.degree.findUnique({
       where: { slug },
-      include: {
+      select: {
+        ...degreeScalarSelect,
         subjects: { orderBy: [{ semester: "asc" }, { code: "asc" }] },
       },
     });

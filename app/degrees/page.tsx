@@ -1,6 +1,7 @@
 import Link from "next/link";
-import type { Degree } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { degreeScalarSelect } from "@/lib/degree-select";
+import type { DegreeScalar } from "@/lib/degree-select";
 
 // Pages that read the database must render on request, not at build
 // time — Hostinger builds the app before the database exists, so
@@ -48,7 +49,7 @@ export default async function DegreesPage({
   // Render the page shell even when the database is not ready yet
   // (tables/seed pending) — otherwise the whole page shows a server
   // error instead of the site.
-  let degrees: Degree[] = [];
+  let degrees: DegreeScalar[] = [];
   let total = 0;
   let faculties: { faculty: string | null }[] = [];
   try {
@@ -58,6 +59,7 @@ export default async function DegreesPage({
         orderBy: [{ level: "asc" }, { name: "asc" }],
         take: PAGE_SIZE,
         skip: (page - 1) * PAGE_SIZE,
+        select: degreeScalarSelect,
       }),
       prisma.degree.count({ where }),
       prisma.degree.findMany({

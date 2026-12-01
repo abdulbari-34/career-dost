@@ -1,6 +1,7 @@
 import Link from "next/link";
-import type { Degree } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { degreeScalarSelect } from "@/lib/degree-select";
+import type { DegreeScalar } from "@/lib/degree-select";
 
 // Pages that read the database must render on request, not at build
 // time — Hostinger builds the app before the database exists, so
@@ -11,7 +12,7 @@ export default async function HomePage() {
   // The page shell (hero, search, pillars) must render even when the
   // database is not ready yet (tables/seed pending) — otherwise the
   // whole homepage shows a server error instead of the site.
-  let featuredDegrees: Degree[] = [];
+  let featuredDegrees: DegreeScalar[] = [];
   let undergraduate = 0;
   let postgraduate = 0;
   let dbOk = true;
@@ -19,6 +20,7 @@ export default async function HomePage() {
     featuredDegrees = await prisma.degree.findMany({
       where: { status: "active", isFeatured: true },
       orderBy: { name: "asc" },
+      select: degreeScalarSelect,
     });
 
     [undergraduate, postgraduate] = await Promise.all([

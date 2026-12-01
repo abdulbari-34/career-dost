@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Degree, GuidanceContent, Subject } from "@prisma/client";
+import type { GuidanceContent, Subject } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { degreeScalarSelect } from "@/lib/degree-select";
+import type { DegreeScalar } from "@/lib/degree-select";
 
 // Pages that read the database must render on request, not at build
 // time — Hostinger builds the app before the database exists, so
@@ -20,11 +22,12 @@ export default async function GuidePage({
   }
 
   // If the database is down, render a shell instead of a server error.
-  let degree: Degree | null = null;
+  let degree: DegreeScalar | null = null;
   let dbDown = false;
   try {
     degree = await prisma.degree.findUnique({
       where: { slug: degreeSlug },
+      select: degreeScalarSelect,
     });
   } catch {
     dbDown = true;
