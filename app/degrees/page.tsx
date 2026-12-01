@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Degree } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 // Pages that read the database must render on request, not at build
@@ -44,21 +45,31 @@ export default async function DegreesPage({
       : {}),
   };
 
-  const [degrees, total, faculties] = await Promise.all([
-    prisma.degree.findMany({
-      where,
-      orderBy: [{ level: "asc" }, { name: "asc" }],
-      take: PAGE_SIZE,
-      skip: (page - 1) * PAGE_SIZE,
-    }),
-    prisma.degree.count({ where }),
-    prisma.degree.findMany({
-      where: { status: "active" },
-      select: { faculty: true },
-      distinct: ["faculty"],
-      orderBy: { faculty: "asc" },
-    }),
-  ]);
+  // Render the page shell even when the database is not ready yet
+  // (tables/seed pending) — otherwise the whole page shows a server
+  // error instead of the site.
+  let degrees: Degree[] = [];
+  let total = 0;
+  let faculties: { faculty: string | null }[] = [];
+  try {
+    [degrees, total, faculties] = await Promise.all([
+      prisma.degree.findMany({
+        where,
+        orderBy: [{ level: "asc" }, { name: "asc" }],
+        take: PAGE_SIZE,
+        skip: (page - 1) * PAGE_SIZE,
+      }),
+      prisma.degree.count({ where }),
+      prisma.degree.findMany({
+        where: { status: "active" },
+        select: { faculty: true },
+        distinct: ["faculty"],
+        orderBy: { faculty: "asc" },
+      }),
+    ]);
+  } catch {
+    // Database unavailable — empty results; the shell above still renders.
+  }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 

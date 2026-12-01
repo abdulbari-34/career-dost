@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Degree } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 // Pages that read the database must render on request, not at build
@@ -7,19 +8,30 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const featuredDegrees = await prisma.degree.findMany({
-    where: { status: "active", isFeatured: true },
-    orderBy: { name: "asc" },
-  });
+  // The page shell (hero, search, pillars) must render even when the
+  // database is not ready yet (tables/seed pending) — otherwise the
+  // whole homepage shows a server error instead of the site.
+  let featuredDegrees: Degree[] = [];
+  let undergraduate = 0;
+  let postgraduate = 0;
+  let dbOk = true;
+  try {
+    featuredDegrees = await prisma.degree.findMany({
+      where: { status: "active", isFeatured: true },
+      orderBy: { name: "asc" },
+    });
 
-  const [undergraduate, postgraduate] = await Promise.all([
-    prisma.degree.count({
-      where: { status: "active", level: "undergraduate" },
-    }),
-    prisma.degree.count({
-      where: { status: "active", level: "postgraduate" },
-    }),
-  ]);
+    [undergraduate, postgraduate] = await Promise.all([
+      prisma.degree.count({
+        where: { status: "active", level: "undergraduate" },
+      }),
+      prisma.degree.count({
+        where: { status: "active", level: "postgraduate" },
+      }),
+    ]);
+  } catch {
+    dbOk = false;
+  }
 
   const pillars = [
     {
@@ -78,10 +90,12 @@ export default async function HomePage() {
               Explore degrees
             </Link>
           </div>
-          <p className="mt-6 text-sm text-emerald-200">
-            {undergraduate} undergraduate · {postgraduate} postgraduate
-            programmes (MNSUAM Prospectus 2025-26)
-          </p>
+          {dbOk && (
+            <p className="mt-6 text-sm text-emerald-200">
+              {undergraduate} undergraduate · {postgraduate} postgraduate
+              programmes (MNSUAM Prospectus 2025-26)
+            </p>
+          )}
         </div>
       </section>
 
