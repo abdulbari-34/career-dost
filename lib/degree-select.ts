@@ -3,8 +3,8 @@
 // The live database may lag behind schema.prisma (new columns arrive
 // via a separately-applied migration). Selecting every scalar field
 // explicitly — instead of Prisma's default "select all" — keeps Degree
-// queries working when a newer column (today: universityId) does not
-// exist in the live table yet. Every query that reads Degree rows
+// queries working when a newer column does not exist in the live table
+// yet. Every query that reads Degree rows
 // should use degreeScalarSelect instead of a bare findMany/findUnique.
 //
 // IMPORTANT: when the migration that adds a column has been applied,
@@ -19,6 +19,7 @@ export const degreeScalarSelect = {
   faculty: true,
   department: true,
   major: true,
+  universityId: true,
   durationText: true,
   totalCreditHours: true,
   eligibility: true,
@@ -47,4 +48,12 @@ export type DegreeScalar = Prisma.DegreeGetPayload<{
 export type DegreeWithRelations = DegreeScalar & {
   subjects: Subject[];
   guidanceContents: GuidanceContent[];
+  // University is selected explicitly (id, name, slug, shortName only)
+  // on the degree detail page; null when no university is attached.
+  university: {
+    id: number;
+    name: string;
+    slug: string;
+    shortName: string | null;
+  } | null;
 };

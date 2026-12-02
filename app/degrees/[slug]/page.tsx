@@ -38,6 +38,9 @@ export default async function DegreeDetailPage({
           where: { status: "published" },
           orderBy: { semester: "asc" },
         },
+        university: {
+          select: { id: true, name: true, slug: true, shortName: true },
+        },
       },
     });
   } catch {
@@ -87,6 +90,17 @@ export default async function DegreeDetailPage({
         {degree.department ? ` · ${degree.department}` : ""} ·{" "}
         {capitalize(degree.level)}
       </p>
+      {degree.university && (
+        <p className="text-slate-500 mt-1">
+          Offered by{" "}
+          <Link
+            href={`/universities/${degree.university.slug}`}
+            className="text-emerald-700 underline"
+          >
+            {degree.university.name}
+          </Link>
+        </p>
+      )}
 
       <div className="grid md:grid-cols-3 gap-4 mt-6">
         <div className="bg-white border rounded p-5">
